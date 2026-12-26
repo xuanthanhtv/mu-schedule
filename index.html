@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#DA291C">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>MU Matchday - Lịch Thi Đấu Manchester United</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        muRed: '#DA291C',
+                        muRedDark: '#A81D13',
+                        muYellow: '#FBE122',
+                        muBg: '#0E0E10',
+                        muCard: '#17171B',
+                        muCardHover: '#1F1F25',
+                        muBorder: '#2A2A32'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar & utility styling */
+        body {
+            background-color: #0E0E10;
+            color: #F4F4F6;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .hero-gradient {
+            background: radial-gradient(circle at top right, rgba(218, 41, 28, 0.28) 0%, rgba(23, 23, 27, 0.96) 58%, #141418 100%);
+        }
+
+        .fluid-hero-team {
+            font-size: clamp(1.15rem, 2.5vw, 1.75rem);
+            line-height: 1.2;
+        }
+
+        .fluid-countdown {
+            font-size: clamp(1.25rem, 3vw, 2rem);
+            font-variant-numeric: tabular-nums;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(218, 41, 28, 0.45); }
+            50% { box-shadow: 0 0 0 8px rgba(218, 41, 28, 0); }
+        }
+        .pulse-dot {
+            animation: pulseGlow 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-muRed selection:text-white">
+
+    <!-- ================= HEADER ================= -->
+    <header class="sticky top-0 z-40 bg-muBg/90 backdrop-blur-md border-b border-muBorder">
+        <div class="max-w-[1240px] mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-3">
+            <!-- Brand / Crest -->
+            <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-muRed to-muRedDark p-1.5 flex items-center justify-center shadow-lg shadow-muRed/25 shrink-0 border border-white/15">
+                    <!-- Custom Red Devil Trident SVG Emblem -->
+                    <svg viewBox="0 0 64 64" class="w-full h-full" aria-hidden="true">
+                        <path d="M32 6 L54 14 V30 C54 45 43 54.5 32 59 C21 54.5 10 45 10 30 V14 L32 6 Z" fill="#141418" stroke="#FBE122" stroke-width="3"/>
+                        <path d="M32 16 V46 M22 22 V30 C22 34 26 36 32 36 C38 36 42 34 42 30 V22 M22 22 L19 26 M22 22 L25 26 M42 22 L39 26 M42 22 L45 26 M32 15 L28.5 20 M32 15 L35.5 20" stroke="#FBE122" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-lg font-black tracking-tight text-white truncate">
+                        MU <span class="text-muRed">MATCHDAY</span>
+                    </h1>
+                    <div class="flex items-center gap-2 text-[11px] sm:text-xs text-gray-400">
+                        <span id="dataSourceBadge" class="inline-flex items-center gap-1.5 font-medium text-emerald-400">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            Đang tải...
+                        </span>
+                        <span class="hidden sm:inline text-gray-600">•</span>
+                        <span id="lastUpdatedText" class="hidden sm:inline truncate">Giờ VN (GMT+7)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btnRefresh" type="button" title="Cập nhật lịch thi đấu mới nhất"
+                    class="min-h-[44px] px-3 sm:px-4 rounded-xl bg-muCard hover:bg-muCardHover border border-muBorder text-xs sm:text-sm font-semibold text-gray-200 flex items-center gap-2 transition active:scale-95">
+                    <i id="refreshIcon" class="fa-solid fa-arrows-rotate text-muYellow"></i>
+                    <span class="hidden sm:inline">Cập nhật</span>
+                </button>
+                <button id="btnAddMatch" type="button" title="Thêm trận đấu thủ công"
+                    class="min-h-[44px] px-3 sm:px-4 rounded-xl bg-muRed hover:bg-muRedDark text-xs sm:text-sm font-bold text-white flex items-center gap-2 shadow-lg shadow-muRed/20 transition active:scale-95">
+                    <i class="fa-solid fa-plus"></i>
+                    <span class="hidden xs:inline sm:inline">Thêm trận</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= MAIN CONTENT ================= -->
+    <main class="flex-1 max-w-[1240px] w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-7">
+
+        <!-- HERO SECTION: NEXT MATCH -->
+        <section id="heroSection" aria-label="Trận đấu tiếp theo">
+            <!-- Rendered dynamically via JS -->
+        </section>
+
+        <!-- CONTROLS: TABS, SEARCH, VIEW TOGGLE & FILTERS -->
+        <section class="space-y-3.5">
+            <!-- Row 1: Main Tabs + Search + Desktop Layout Switch -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <!-- Tabs -->
+                <div class="inline-flex p-1 rounded-2xl bg-muCard border border-muBorder w-full md:w-auto">
+                    <button id="tabUpcoming" type="button"
+                        class="flex-1 md:flex-none min-h-[42px] px-4 sm:px-5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-muRed text-white shadow">
+                        <i class="fa-regular fa-calendar-days"></i>
+                        <span>Lịch sắp tới</span>
+                        <span id="countUpcoming" class="px-1.5 py-0.5 text-[10px] rounded-md bg-black/25">0</span>
+                    </button>
+                    <button id="tabFinished" type="button"
+                        class="flex-1 md:flex-none min-h-[42px] px-4 sm:px-5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-gray-400 hover:text-white">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                        <span>Kết quả gần đây</span>
+                        <span id="countFinished" class="px-1.5 py-0.5 text-[10px] rounded-md bg-white/10">0</span>
+                    </button>
+                </div>
+
+                <!-- Search & Layout Switch -->
+                <div class="flex items-center gap-2.5 w-full md:w-auto">
+                    <div class="relative flex-1 md:w-64 lg:w-72">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-xs"></i>
+                        <input id="searchInput" type="search" placeholder="Tìm đối thủ, sân vận động..."
+                            class="w-full min-h-[44px] pl-9 pr-3.5 rounded-xl bg-muCard border border-muBorder text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-muRed transition">
+                    </div>
+
+                    <!-- Desktop Grid / List Toggle -->
+                    <div class="hidden lg:inline-flex p-1 rounded-xl bg-muCard border border-muBorder shrink-0">
+                        <button id="btnViewGrid" type="button" title="Xem dạng lưới"
+                            class="w-10 h-10 rounded-lg flex items-center justify-center bg-muRed text-white transition">
+                            <i class="fa-solid fa-grip text-sm"></i>
+                        </button>
+                        <button id="btnViewList" type="button" title="Xem dạng danh sách"
+                            class="w-10 h-10 rounded-lg flex items-center justify-center text-gray-400 hover:text-white transition">
+                            <i class="fa-solid fa-list text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Competition Chips (Horizontal Scroll on Mobile) + Venue Filter -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div id="compFilterContainer" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+                    <!-- Competition filter buttons rendered via JS -->
+                </div>
+
+                <!-- Venue Filter -->
+                <div class="inline-flex p-1 rounded-xl bg-muCard border border-muBorder shrink-0 self-start sm:self-auto">
+                    <button data-venue="all" class="venue-btn min-h-[36px] px-3 rounded-lg text-xs font-semibold transition bg-white/10 text-white">Tất cả</button>
+                    <button data-venue="home" class="venue-btn min-h-[36px] px-3 rounded-lg text-xs font-semibold transition text-gray-400 hover:text-white">Sân nhà</button>
+                    <button data-venue="away" class="venue-btn min-h-[36px] px-3 rounded-lg text-xs font-semibold transition text-gray-400 hover:text-white">Sân khách</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- MATCH LIST CONTAINER -->
+        <section aria-label="Danh sách trận đấu">
+            <div id="matchListContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+                <!-- Match cards rendered dynamically via JS -->
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="border-t border-muBorder bg-muCard/40 mt-8">
+        <div class="max-w-[1240px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500 text-center sm:text-left">
+            <p>MU Matchday • Toàn bộ thời gian hiển thị theo giờ Việt Nam (<span class="text-gray-300 font-medium">GMT+7</span>)</p>
+            <p>Dữ liệu tự động từ TheSportsDB + Dự phòng cục bộ • Glory Glory Man United</p>
+        </div>
+    </footer>
+
+    <!-- ================= ADD / EDIT MATCH MODAL (Bottom-sheet on Mobile) ================= -->
+    <div id="matchModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+        <div class="w-full sm:max-w-lg bg-muCard border-t sm:border border-muBorder rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-5 py-4 border-b border-muBorder flex items-center justify-between">
+                <h3 id="modalTitle" class="text-base sm:text-lg font-bold text-white flex items-center gap-2.5">
+                    <i class="fa-solid fa-plus text-muYellow"></i>
+                    <span>Thêm trận đấu mới</span>
+                </h3>
+                <button id="btnCloseModal" type="button" class="w-10 h-10 rounded-xl hover:bg-white/10 text-gray-400 hover:text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Form -->
+            <form id="matchForm" class="p-5 space-y-4 overflow-y-auto">
+                <input type="hidden" id="editMatchId">
+
+                <!-- Teams with Live Logo Preview -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="inputHomeTeam" class="block text-xs font-semibold text-gray-400 mb-1.5">Đội chủ nhà *</label>
+                        <div class="flex items-center gap-2.5">
+                            <div id="previewHomeLogo" class="w-11 h-11 rounded-xl bg-white/5 border border-muBorder flex items-center justify-center shrink-0 p-1.5 overflow-hidden"></div>
+                            <input type="text" id="inputHomeTeam" required placeholder="VD: Manchester United"
+                                class="w-full min-h-[44px] bg-muBg border border-muBorder rounded-xl px-3.5 text-sm text-white focus:outline-none focus:border-muRed">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="inputAwayTeam" class="block text-xs font-semibold text-gray-400 mb-1.5">Đội khách *</label>
+                        <div class="flex items-center gap-2.5">
+                            <div id="previewAwayLogo" class="w-11 h-11 rounded-xl bg-white/5 border border-muBorder flex items-center justify-center shrink-0 p-1.5 overflow-hidden"></div>
+                            <input type="text" id="inputAwayTeam" required placeholder="VD: Liverpool"
+                                class="w-full min-h-[44px] bg-muBg border border-muBorder rounded-xl px-3.5 text-sm text-white focus:outline-none focus:border-muRed">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Optional Custom Logo URLs -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="inputHomeLogo" class="block text-xs font-semibold text-gray-400 mb-1.5">URL Logo chủ nhà <span class="text-gray-500 font-normal">(Tùy chọn)</span></label>
+                        <input type="url" id="inputHomeLogo" placeholder="https://..."
+                            class="w-full min-h-[40px] bg-muBg border border-muBorder rounded-xl px-3 text-xs text-gray-200 placeholder-gray-600 focus:outline-none focus:border-muRed">
+                    </div>
+                    <div>
+                        <label for="inputAwayLogo" class="block text-xs font-semibold text-gray-400 mb-1.5">URL Logo đội khách <span class="text-gray-500 font-normal">(Tùy chọn)</span></label>
+                        <input type="url" id="inputAwayLogo" placeholder="https://..."
+                            class="w-full min-h-[40px] bg-muBg border border-muBorder rounded-xl px-3 text-xs text-gray-200 placeholder-gray-600 focus:outline-none focus:border-muRed">
+                    </div>
+                </div>
+
+                <!-- Competition & Date/Time -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="inputComp" class="block text-xs font-semibold text-gray-400 mb-1.5">Giải đấu *</label>
+                        <select id="inputComp" class="w-full min-h-[44px] bg-muBg border border-muBorder rounded-xl px-3.5 text-sm text-white focus:outline-none focus:border-muRed">
+                            <option value="Premier League">Premier League</option>
+                            <option value="UEFA Champions League">UEFA Champions League</option>
+                            <option value="FA Cup">FA Cup</option>
+                            <option value="Carabao Cup">Carabao Cup</option>
+                            <option value="Giao hữu">Giao hữu</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="inputDateTime" class="block text-xs font-semibold text-gray-400 mb-1.5">Ngày & Giờ VN (GMT+7) *</label>
+                        <input type="datetime-local" id="inputDateTime" required
+                            class="w-full min-h-[44px] bg-muBg border border-muBorder rounded-xl px-3.5 text-sm text-white focus:outline-none focus:border-muRed">
+                    </div>
+                </div>
+
+                <!-- Venue & Status -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="inputVenue" class="block text-xs font-semibold text-gray-400 mb-1.5">Sân vận động</label>
+                        <input type="text" id="inputVenue" placeholder="VD: Old Trafford"
+                            class="w-full min-h-[44px] bg-muBg border border-muBorder rounded-xl px-3.5 text-sm text-white focus:outline-none focus:border-muRed">
+                    </div>
+                    <div>
+                        <label for="inputStatus" class="block text-xs font-semibold text-gray-400 mb-1.5">Trạng thái</label>
+                        <select id="inputStatus" class="w-full min-h-[44px] bg-muBg border border-muBorder rounded-xl px-3.5 text-sm text-white focus:outline-none focus:border-muRed">
+                            <option value="upcoming">Sắp diễn ra</option>
+                            <option value="finished">Đã kết thúc</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Scores (only shown when finished) -->
+                <div class="grid grid-cols-2 gap-3.5">
+                    <div id="scoreHomeWrap" class="hidden">
+                        <label for="inputHomeScore" class="block text-xs font-semibold text-gray-400 mb-1.5">Bàn thắng Chủ nhà</label>
+                        <input type="number" id="inputHomeScore" min="0" value="0"
+                            class="w-full min-h-[44px] bg-muBg border border-muBorder rounded-xl px-3.5 text-sm text-white focus:outline-none focus:border-muRed">
+                    </div>
+                    <div id="scoreAwayWrap" class="hidden">
+                        <label for="inputAwayScore" class="block text-xs font-semibold text-gray-400 mb-1.5">Bàn thắng Đội khách</label>
+                        <input type="number" id="inputAwayScore" min="0" value="0"
+                            class="w-full min-h-[44px] bg-muBg border border-muBorder rounded-xl px-3.5 text-sm text-white focus:outline-none focus:border-muRed">
+                    </div>
+                </div>
+
+                <!-- Modal Footer Actions -->
+                <div class="pt-3 border-t border-muBorder flex items-center justify-between gap-2.5">
+                    <button id="btnDeleteMatch" type="button"
+                        class="hidden min-h-[44px] px-4 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 text-xs sm:text-sm font-bold transition">
+                        <i class="fa-solid fa-trash-can mr-1.5"></i>Xóa
+                    </button>
+                    <div class="flex items-center gap-2.5 ml-auto">
+                        <button id="btnCancelModal" type="button"
+                            class="min-h-[44px] px-4 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 text-xs sm:text-sm font-semibold transition">
+                            Hủy
+                        </button>
+                        <button type="submit"
+                            class="min-h-[44px] px-5 rounded-xl bg-muRed hover:bg-muRedDark text-white text-xs sm:text-sm font-bold shadow-lg shadow-muRed/25 transition">
+                            Lưu trận đấu
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= TOAST NOTIFICATION ================= -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ================= APPLICATION LOGIC ================= -->
+    <script>
+        // ================= CONSTANTS & CONFIG =================
+        const MU_TEAM_ID = '133612'; // TheSportsDB ID cho Manchester United
+        const STORAGE_KEY_CUSTOM = 'mu_matchday_custom_v2';
+        const STORAGE_KEY_REMINDERS = 'mu_matchday_reminders_v2';
+
+        // Bộ ánh xạ Logo PNG chất lượng cao từ ESPN CDN (tự động khớp tên đội)
+        const TEAM_LOGO_IDS = {
+            'manchester united': 360, 'man utd': 360, 'man united': 360, 'mu': 360,
+            'arsenal': 359,
+            'liverpool': 364,
+            'manchester city': 382, 'man city': 382,
+            'chelsea': 363,
+            'tottenham hotspur': 367, 'tottenham': 367, 'spurs': 367,
+            'newcastle united': 361, 'newcastle': 361,
+            'aston villa': 362,
+            'brighton': 331, 'brighton & hove albion': 331, 'brighton and hove albion': 331,
+            'west ham united': 371, 'west ham': 371,
+            'everton': 368,
+            'fulham': 370,
+            'brentford': 337,
+            'crystal palace': 384,
+            'wolverhampton wanderers': 380, 'wolverhampton': 380, 'wolves': 380,
+            'afc bournemouth': 349, 'bournemouth': 349,
+            'nottingham forest': 393, 'nottm forest': 393,
+            'leicester city': 375, 'leicester': 375,
+            'ipswich town': 373, 'ipswich': 373,
+            'southampton': 376,
+            'sunderland': 366, 'sunderland afc': 366,
+            'coventry city': 388, 'coventry': 388,
+            'leeds united': 357, 'leeds': 357,
+            'burnley': 379,
+            'bayern munich': 132, 'bayern munchen': 132, 'bayern': 132,
+            'rb leipzig': 11420, 'leipzig': 11420,
+            'villarreal': 102, 'villarreal cf': 102,
+            'real madrid': 86,
+            'barcelona': 83, 'fc barcelona': 83, 'barca': 83,
+            'paris saint-germain': 160, 'psg': 160,
+            'inter milan': 110, 'internazionale': 110, 'inter': 110,
+            'ac milan': 103, 'milan': 103,
+            'juventus': 111,
+            'borussia dortmund': 124, 'dortmund': 124,
+            'atletico madrid': 1068,
+            'porto': 437, 'fc porto': 437,
+            'benfica': 1929,
+            'ajax': 139,
+            'bayer leverkusen': 131, 'leverkusen': 131
+        };
+
+        const COMPETITIONS = [
+            { id: 'all', label: 'Tất cả giải đấu' },
+            { id: 'Premier League', label: 'Premier League' },
+            { id: 'UEFA Champions League', label: 'Cúp Châu Âu' },
+            { id: 'FA Cup', label: 'FA Cup' },
+            { id: 'Carabao Cup', label: 'Carabao Cup' }
+        ];
+
+        // Dữ liệu dự phòng chuẩn theo lịch thi đấu thực tế MU 2026/27 (cuối 12/2026 - 01/2027)
+        const FALLBACK_MATCHES = [
+            // --- Lịch sắp tới ---
+            {
+                id: 'fb-2627-1',
+                homeTeam: 'Manchester United',
+                awayTeam: 'Nottingham Forest',
+                competition: 'Premier League',
+                round: 'Vòng 18',
+                dateISO: '2026-12-27T16:30:00Z', // 23:30 27/12/2026 (GMT+7)
+                venue: 'Old Trafford',
+                status: 'upcoming',
+                homeScore: null,
+                awayScore: null
+            },
+            {
+                id: 'fb-2627-2',
+                homeTeam: 'Sunderland',
+                awayTeam: 'Manchester United',
+                competition: 'Premier League',
+                round: 'Vòng 19',
+                dateISO: '2026-12-30T19:45:00Z', // 02:45 31/12/2026 (GMT+7)
+                venue: 'Stadium of Light',
+                status: 'upcoming',
+                homeScore: null,
+                awayScore: null
+            },
+            {
+                id: 'fb-2627-3',
+                homeTeam: 'Manchester United',
+                awayTeam: 'Brighton & Hove Albion',
+                competition: 'Premier League',
+                round: 'Vòng 20',
+                dateISO: '2027-01-03T15:00:00Z', // 22:00 03/01/2027 (GMT+7)
+                venue: 'Old Trafford',
+                status: 'upcoming',
+                homeScore: null,
+                awayScore: null
+            },
+            {
+                id: 'fb-2627-4',
+                homeTeam: 'Manchester United',
+                awayTeam: 'Chelsea',
+                competition: 'FA Cup',
+                round: 'Vòng 3',
+                dateISO: '2027-01-10T15:00:00Z', // 22:00 10/01/2027 (GMT+7)
+                venue: 'Old Trafford',
+                status: 'upcoming',
+                homeScore: null,
+                awayScore: null
+            },
+            {
+                id: 'fb-2627-5',
+                homeTeam: 'Newcastle United',
+                awayTeam: 'Manchester United',
+                competition: 'Premier League',
+                round: 'Vòng 21',
+                dateISO: '2027-01-16T17:30:00Z', // 00:30 17/01/2027 (GMT+7)
+                venue: "St. James' Park",
+                status: 'upcoming',
+                homeScore: null,
+                awayScore: null
+            },
+            {
+                id: 'fb-2627-6',
+                homeTeam: 'Manchester United',
+                awayTeam: 'Bayern Munich',
+                competition: 'UEFA Champions League',
+                round: 'Lượt 7',
+                dateISO: '2027-01-20T20:00:00Z', // 03:00 21/01/2027 (GMT+7)
+                venue: 'Old Trafford',
+                status: 'upcoming',
+                homeScore: null,
+                awayScore: null
+            },
+            {
+                id: 'fb-2627-7',
+                homeTeam: 'Aston Villa',
+                awayTeam: 'Manchester United',
+                competition: 'Premier League',
+                round: 'Vòng 22',
+                dateISO: '2027-01-24T16:30:00Z', // 23:30 24/01/2027 (GMT+7)
+                venue: 'Villa Park',
+                status: 'upcoming',
+                homeScore: null,
+                awayScore: null
+            },
+            {
+                id: 'fb-2627-8',
+                homeTeam: 'Villarreal',
+                awayTeam: 'Manchester United',
+                competition: 'UEFA Champions League',
+                round: 'Lượt 8',
+                dateISO: '2027-01-28T20:00:00Z', // 03:00 29/01/2027 (GMT+7)
+                venue: 'Estadio de la Cerámica',
+                status: 'upcoming',
+                homeScore: null,
+                awayScore: null
+            },
+
+            // --- Kết quả gần đây ---
+            {
+                id: 'fb-res-1',
+                homeTeam: 'Wolverhampton Wanderers',
+                awayTeam: 'Manchester United',
+                competition: 'Premier League',
+                round: 'Vòng 17',
+                dateISO: '2026-12-20T15:00:00Z',
+                venue: 'Molineux Stadium',
+                status: 'finished',
+                homeScore: 1,
+                awayScore: 2
+            },
+            {
+                id: 'fb-res-2',
+                homeTeam: 'Manchester United',
+                awayTeam: 'Coventry City',
+                competition: 'Carabao Cup',
+                round: 'Tứ kết',
+                dateISO: '2026-12-16T19:45:00Z',
+                venue: 'Old Trafford',
+                status: 'finished',
+                homeScore: 3,
+                awayScore: 0
+            },
+            {
+                id: 'fb-res-3',
+                homeTeam: 'Manchester United',
+                awayTeam: 'AFC Bournemouth',
+                competition: 'Premier League',
+                round: 'Vòng 16',
+                dateISO: '2026-12-13T16:30:00Z',
+                venue: 'Old Trafford',
+                status: 'finished',
+                homeScore: 2,
+                awayScore: 2
+            },
+            {
+                id: 'fb-res-4',
+                homeTeam: 'RB Leipzig',
+                awayTeam: 'Manchester United',
+                competition: 'UEFA Champions League',
+                round: 'Lượt 6',
+                dateISO: '2026-12-09T20:00:00Z',
+                venue: 'Red Bull Arena',
+                status: 'finished',
+                homeScore: 1,
+                awayScore: 3
+            },
+            {
+                id: 'fb-res-5',
+                homeTeam: 'Arsenal',
+                awayTeam: 'Manchester United',
+                competition: 'Premier League',
+                round: 'Vòng 15',
+                dateISO: '2026-12-05T17:30:00Z',
+                venue: 'Emirates Stadium',
+                status: 'finished',
+                homeScore: 2,
+                awayScore: 1
+            }
+        ];
+
+        // ================= APPLICATION STATE =================
+        const state = {
+            matches: [],
+            customMatches: [],
+            reminders: [],
+            activeTab: 'upcoming',
+            activeComp: 'all',
+            activeVenue: 'all',
+            searchQuery: '',
+            viewMode: 'grid',
+            countdownTimer: null,
+            dataSource: 'fallback'
+        };
+
+        // ================= STORAGE HELPERS =================
+        function loadLocalData() {
+            try {
+                const savedCustom = localStorage.getItem(STORAGE_KEY_CUSTOM);
+                state.customMatches = savedCustom ? JSON.parse(savedCustom) : [];
+            } catch (e) {
+                state.customMatches = [];
+            }
+
+            try {
+                const savedReminders = localStorage.getItem(STORAGE_KEY_REMINDERS);
+                state.reminders = savedReminders ? JSON.parse(savedReminders) : [];
+            } catch (e) {
+                state.reminders = [];
+            }
+        }
+
+        function saveCustomMatches() {
+            try {
+                localStorage.setItem(STORAGE_KEY_CUSTOM, JSON.stringify(state.customMatches));
+            } catch (e) {
+                showToast('Không thể lưu dữ liệu vào trình duyệt', 'error');
+            }
+        }
+
+        function saveReminders() {
+            try {
+                localStorage.setItem(STORAGE_KEY_REMINDERS, JSON.stringify(state.reminders));
+            } catch (e) {
+                showToast('Không thể lưu nhắc lịch', 'error');
+            }
+        }
+
+        // ================= LOGO & TEAM HELPERS =================
+        function escapeHTML(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function isMU(teamName) {
+            const lower = (teamName || '').trim().toLowerCase();
+            return lower.includes('manchester united') || lower === 'man utd' || lower === 'man united' || lower === 'mu';
+        }
+
+        function getTeamMonogram(teamName) {
+            if (!teamName) return 'FC';
+            const lower = teamName.trim().toLowerCase();
+            if (isMU(lower)) return 'MU';
+            const words = teamName.replace(/\b(AFC|FC|CF)\b/gi, '').trim().split(/\s+/).filter(Boolean);
+            if (words.length >= 2) {
+                return (words[0][0] + words[1][0] + (words[2] ? words[2][0] : '')).toUpperCase().slice(0, 3);
+            }
+            return teamName.trim().slice(0, 3).toUpperCase();
+        }
+
+        function getTeamFallbackColor(teamName) {
+            const palette = ['#DA291C', '#2563EB', '#059669', '#D97706', '#7C3AED', '#0891B2', '#DB2777'];
+            if (isMU(teamName)) return '#DA291C';
+            let hash = 0;
+            const text = (teamName || '').toLowerCase();
+            for (let i = 0; i < text.length; i++) {
+                hash = text.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return palette[Math.abs(hash) % palette.length];
+        }
+
+        function createFallbackShieldSVG(teamName, sizeClass = 'w-7 h-7') {
+            const mono = escapeHTML(getTeamMonogram(teamName));
+            const color = getTeamFallbackColor(teamName);
+            return `
+                <svg viewBox="0 0 48 48" class="${sizeClass} shrink-0" aria-hidden="true">
+                    <path d="M24 4 L41 10 V23 C41 34 33 41.5 24 45 C15 41.5 7 34 7 23 V10 L24 4 Z" fill="${color}" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="2"/>
+                    <text x="24" y="28" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="800" font-size="13">${mono}</text>
+                </svg>
+            `;
+        }
+
+        function resolveLogoURL(teamName, customUrl) {
+            if (customUrl && /^https?:\/\//i.test(customUrl.trim())) {
+                return customUrl.trim();
+            }
+            const key = (teamName || '').trim().toLowerCase();
+            if (TEAM_LOGO_IDS[key]) {
+                return `https://a.espncdn.com/i/teamlogos/soccer/500/${TEAM_LOGO_IDS[key]}.png`;
+            }
+            for (const [k, id] of Object.entries(TEAM_LOGO_IDS)) {
+                if (key.includes(k) || k.includes(key)) {
+                    if (key.length >= 3) {
+                        return `https://a.espncdn.com/i/teamlogos/soccer/500/${id}.png`;
+                    }
+                }
+            }
+            return '';
+        }
+
+        function renderTeamLogoHTML(teamName, customUrl, sizeClass = 'w-8 h-8', wrapperClass = 'w-9 h-9 rounded-xl bg-white/[0.06] border border-white/10 p-1 flex items-center justify-center shrink-0') {
+            const url = resolveLogoURL(teamName, customUrl);
+            if (!url) {
+                return `<div class="${wrapperClass}">${createFallbackShieldSVG(teamName, sizeClass)}</div>`;
+            }
+            return `
+                <div class="${wrapperClass}" data-logo-wrap="1" data-team="${escapeHTML(teamName)}" data-size="${escapeHTML(sizeClass)}">
+                    <img src="${escapeHTML(url)}" alt="Logo ${escapeHTML(teamName)}" loading="lazy" data-logo-img="1" class="${sizeClass} object-contain drop-shadow-sm">
+                </div>
+            `;
+        }
+
+        // Bắt lỗi tải ảnh logo tập trung (không dùng inline onerror)
+        document.addEventListener('error', (event) => {
+            const target = event.target;
+            if (target && target.tagName === 'IMG' && target.dataset.logoImg === '1') {
+                const wrap = target.closest('[data-logo-wrap="1"]');
+                if (wrap) {
+                    const team = wrap.dataset.team || 'FC';
+                    const sizeClass = wrap.dataset.size || 'w-8 h-8';
+                    wrap.innerHTML = createFallbackShieldSVG(team, sizeClass);
+                }
+            }
+        }, true);
+
+        // ================= DATE & TIME HELPERS (VIETNAM GMT+7) =================
+        function formatVNDate(dateISO) {
+            const d = new Date(dateISO);
+            if (isNaN(d.getTime())) return 'Chưa xác định';
+            return new Intl.DateTimeFormat('vi-VN', {
+                timeZone: 'Asia/Ho_Chi_Minh',
+                weekday: 'short',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            }).format(d);
+        }
+
+        function formatVNTime(dateISO) {
+            const d = new Date(dateISO);
+            if (isNaN(d.getTime())) return '--:--';
+            return new Intl.DateTimeFormat('vi-VN', {
+                timeZone: 'Asia/Ho_Chi_Minh',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            }).format(d);
+        }
+
+        function toVNDateTimeLocalValue(dateISO) {
+            const d = new Date(dateISO);
+            if (isNaN(d.getTime())) return '';
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Ho_Chi_Minh',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            }).formatToParts(d);
+            const map = {};
+            parts.forEach(p => { map[p.type] = p.value; });
+            return `${map.year}-${map.month}-${map.day}T${map.hour}:${map.minute}`;
+        }
+
+        function fromVNDateTimeLocalToISO(localVal) {
+            if (!localVal) return new Date().toISOString();
+            return new Date(`${localVal}:00+07:00`).toISOString();
+        }
+
+        function getCompetitionBadgeStyle(comp) {
+            const c = (comp || '').toLowerCase();
+            if (c.includes('premier')) return 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+            if (c.includes('champions') || c.includes('europa')) return 'bg-blue-500/15 text-blue-300 border-blue-500/30';
+            if (c.includes('fa cup')) return 'bg-red-500/15 text-red-300 border-red-500/30';
+            if (c.includes('carabao') || c.includes('efl')) return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+            return 'bg-white/10 text-gray-300 border-white/15';
+        }
+
+        function getMUResultBadge(match) {
+            if (match.status !== 'finished' || match.homeScore === null || match.awayScore === null) return null;
+            const homeIsMU = isMU(match.homeTeam);
+            const muGoals = homeIsMU ? Number(match.homeScore) : Number(match.awayScore);
+            const oppGoals = homeIsMU ? Number(match.awayScore) : Number(match.homeScore);
+
+            if (muGoals > oppGoals) {
+                return { label: 'THẮNG', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' };
+            }
+            if (muGoals < oppGoals) {
+                return { label: 'THUA', cls: 'bg-red-500/20 text-red-300 border-red-500/40' };
+            }
+            return { label: 'HÒA', cls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' };
+        }
+
+        // ================= CALENDAR EXPORT (.ICS & GOOGLE CALENDAR) =================
+        function buildGoogleCalendarURL(match) {
+            const start = new Date(match.dateISO);
+            const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+            const fmt = (dt) => dt.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+            const title = `${match.homeTeam} vs ${match.awayTeam} (${match.competition})`;
+            const details = `Trận đấu của Manchester United tại ${match.competition}. Sân: ${match.venue || 'Chưa cập nhật'}.`;
+            const params = new URLSearchParams({
+                action: 'TEMPLATE',
+                text: title,
+                dates: `${fmt(start)}/${fmt(end)}`,
+                details,
+                location: match.venue || 'Old Trafford'
+            });
+            return `https://calendar.google.com/calendar/render?${params.toString()}`;
+        }
+
+        function downloadICS(match) {
+            const start = new Date(match.dateISO);
+            const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+            const fmt = (dt) => dt.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+            const icsContent = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//MU Matchday//VN',
+                'BEGIN:VEVENT',
+                `UID:${match.id}@mumatchday`,
+                `DTSTAMP:${fmt(new Date())}`,
+                `DTSTART:${fmt(start)}`,
+                `DTEND:${fmt(end)}`,
+                `SUMMARY:${match.homeTeam} vs ${match.awayTeam} (${match.competition})`,
+                `LOCATION:${match.venue || 'Old Trafford'}`,
+                `DESCRIPTION:Lịch thi đấu Manchester United - ${match.competition}`,
+                'END:VEVENT',
+                'END:VCALENDAR'
+            ].join('\r\n');
+
+            const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `MU-${match.homeTeam}-vs-${match.awayTeam}.ics`.replace(/\s+/g, '-');
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Đã tải file lịch (.ics) thành công!', 'success');
+        }
+
+        // ================= DATA FETCHING (TheSportsDB + SMART FALLBACK) =================
+        function normalizeCompetition(leagueName) {
+            const l = (leagueName || '').toLowerCase();
+            if (l.includes('premier')) return 'Premier League';
+            if (l.includes('champions')) return 'UEFA Champions League';
+            if (l.includes('europa')) return 'UEFA Champions League';
+            if (l.includes('fa cup')) return 'FA Cup';
+            if (l.includes('efl') || l.includes('carabao') || l.includes('league cup')) return 'Carabao Cup';
+            return leagueName || 'Premier League';
+        }
+
+        function parseSportsDBEvent(ev, defaultStatus) {
+            if (!ev || !ev.strHomeTeam || !ev.strAwayTeam) return null;
+            let dateISO = ev.strTimestamp ? (ev.strTimestamp.endsWith('Z') ? ev.strTimestamp : `${ev.strTimestamp}Z`) : '';
+            if (!dateISO && ev.dateEvent) {
+                const timePart = ev.strTime ? ev.strTime.slice(0, 8) : '15:00:00';
+                dateISO = `${ev.dateEvent}T${timePart}Z`;
+            }
+            const parsedDate = new Date(dateISO);
+            if (isNaN(parsedDate.getTime())) return null;
+
+            const hasScore = ev.intHomeScore !== null && ev.intHomeScore !== '' && ev.intAwayScore !== null && ev.intAwayScore !== '';
+            const status = hasScore ? 'finished' : defaultStatus;
+
+            return {
+                id: `tsdb-${ev.idEvent}`,
+                homeTeam: ev.strHomeTeam,
+                awayTeam: ev.strAwayTeam,
+                homeLogo: ev.strHomeTeamBadge || '',
+                awayLogo: ev.strAwayTeamBadge || '',
+                competition: normalizeCompetition(ev.strLeague),
+                round: ev.intRound ? `Vòng ${ev.intRound}` : '',
+                dateISO: parsedDate.toISOString(),
+                venue: ev.strVenue || (isMU(ev.strHomeTeam) ? 'Old Trafford' : 'Sân khách'),
+                status,
+                homeScore: hasScore ? Number(ev.intHomeScore) : null,
+                awayScore: hasScore ? Number(ev.intAwayScore) : null
+            };
+        }
+
+        function mergeAllMatches(apiMatches, isLive) {
+            const now = Date.now();
+            const fallbackUpcoming = FALLBACK_MATCHES.filter(m => m.status === 'upcoming');
+            const fallbackFinished = FALLBACK_MATCHES.filter(m => m.status === 'finished');
+
+            let baseMatches = [];
+            if (isLive && apiMatches.length > 0) {
+                const apiUpcoming = apiMatches.filter(m => m.status === 'upcoming' && new Date(m.dateISO).getTime() >= now - 2 * 3600 * 1000);
+                const apiFinished = apiMatches.filter(m => m.status === 'finished');
+
+                baseMatches = [
+                    ...(apiUpcoming.length > 0 ? apiUpcoming : fallbackUpcoming),
+                    ...(apiFinished.length > 0 ? apiFinished : fallbackFinished)
+                ];
+            } else {
+                baseMatches = [...FALLBACK_MATCHES];
+            }
+
+            // Áp dụng các trận tùy chỉnh hoặc đã chỉnh sửa từ localStorage
+            const map = new Map();
+            baseMatches.forEach(m => map.set(m.id, m));
+            state.customMatches.forEach(cm => {
+                if (cm._deleted) {
+                    map.delete(cm.id);
+                } else {
+                    map.set(cm.id, cm);
+                }
+            });
+
+            state.matches = Array.from(map.values());
+        }
+
+        async function fetchMatches(showFeedback = false) {
+            const refreshIcon = document.getElementById('refreshIcon');
+            if (refreshIcon) refreshIcon.classList.add('fa-spin');
+
+            let apiMatches = [];
+            let liveSuccess = false;
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+                const [nextRes, lastRes] = await Promise.all([
+                    fetch(`https://www.thesportsdb.com/api/v1/json/3/eventsnext.php?id=${MU_TEAM_ID}`, { signal: controller.signal }),
+                    fetch(`https://www.thesportsdb.com/api/v1/json/3/eventslast.php?id=${MU_TEAM_ID}`, { signal: controller.signal })
+                ]);
+                clearTimeout(timeoutId);
+
+                if (nextRes.ok) {
+                    const nextData = await nextRes.json();
+                    if (Array.isArray(nextData.events)) {
+                        nextData.events.forEach(ev => {
+                            const parsed = parseSportsDBEvent(ev, 'upcoming');
+                            if (parsed) apiMatches.push(parsed);
+                        });
+                    }
+                }
+                if (lastRes.ok) {
+                    const lastData = await lastRes.json();
+                    if (Array.isArray(lastData.results)) {
+                        lastData.results.forEach(ev => {
+                            const parsed = parseSportsDBEvent(ev, 'finished');
+                            if (parsed) apiMatches.push(parsed);
+                        });
+                    }
+                }
+
+                if (apiMatches.length > 0) {
+                    liveSuccess = true;
+                }
+            } catch (err) {
+                liveSuccess = false;
+            }
+
+            state.dataSource = liveSuccess ? 'live' : 'fallback';
+            mergeAllMatches(apiMatches, liveSuccess);
+            updateHeaderStatus();
+            renderAll();
+
+            if (refreshIcon) {
+                setTimeout(() => refreshIcon.classList.remove('fa-spin'), 450);
+            }
+            if (showFeedback) {
+                showToast(
+                    liveSuccess ? 'Đã cập nhật lịch thi đấu trực tuyến mới nhất!' : 'Đang dùng dữ liệu lịch thi đấu cục bộ mới nhất.',
+                    liveSuccess ? 'success' : 'info'
+                );
+            }
+        }
+
+        function updateHeaderStatus() {
+            const badge = document.getElementById('dataSourceBadge');
+            const updatedText = document.getElementById('lastUpdatedText');
+            const nowStr = new Intl.DateTimeFormat('vi-VN', {
+                timeZone: 'Asia/Ho_Chi_Minh',
+                hour: '2-digit',
+                minute: '2-digit'
+            }).format(new Date());
+
+            if (state.dataSource === 'live') {
+                badge.className = 'inline-flex items-center gap-1.5 font-medium text-emerald-400';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Dữ liệu trực tuyến`;
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 font-medium text-amber-400';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Dữ liệu cục bộ`;
+            }
+            updatedText.textContent = `Cập nhật ${nowStr} (GMT+7)`;
+        }
+
+        // ================= RENDERING =================
+        function getNextUpcomingMatch() {
+            const now = Date.now();
+            const upcoming = state.matches
+                .filter(m => m.status === 'upcoming' && new Date(m.dateISO).getTime() >= now - 2 * 3600 * 1000)
+                .sort((a, b) => new Date(a.dateISO) - new Date(b.dateISO));
+            return upcoming[0] || null;
+        }
+
+        function renderHero() {
+            const container = document.getElementById('heroSection');
+            if (state.countdownTimer) {
+                clearInterval(state.countdownTimer);
+                state.countdownTimer = null;
+            }
+
+            const nextMatch = getNextUpcomingMatch();
+            if (!nextMatch) {
+                container.innerHTML = `
+                    <div class="rounded-3xl hero-gradient border border-muBorder p-6 sm:p-8 text-center">
+                        <p class="text-sm text-gray-400">Hiện chưa có trận đấu sắp tới nào. Bạn có thể bấm nút <strong>Thêm trận</strong> để tự cập nhật.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const isReminded = state.reminders.includes(nextMatch.id);
+            const isHome = isMU(nextMatch.homeTeam);
+            const gcalUrl = buildGoogleCalendarURL(nextMatch);
+
+            container.innerHTML = `
+                <div class="relative overflow-hidden rounded-3xl hero-gradient border border-muBorder p-5 sm:p-7 lg:p-8 shadow-2xl">
+                    <!-- Top Meta Row -->
+                    <div class="flex flex-wrap items-center justify-between gap-2.5 mb-5">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-muRed/20 border border-muRed/40 text-xs font-bold text-red-300 uppercase tracking-wider">
+                                <span class="w-2 h-2 rounded-full bg-muRed pulse-dot"></span>
+                                Trận đấu tiếp theo
+                            </span>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold border ${getCompetitionBadgeStyle(nextMatch.competition)}">
+                                ${escapeHTML(nextMatch.competition)}${nextMatch.round ? ` • ${escapeHTML(nextMatch.round)}` : ''}
+                            </span>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${isHome ? 'bg-muRed/15 text-red-300 border border-muRed/30' : 'bg-white/10 text-gray-300 border border-white/15'}">
+                            <i class="fa-solid ${isHome ? 'fa-house' : 'fa-plane-departure'} mr-1"></i>
+                            ${isHome ? 'Sân nhà' : 'Sân khách'}
+                        </span>
+                    </div>
+
+                    <!-- Matchup Grid -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                        <!-- Teams -->
+                        <div class="lg:col-span-7 flex items-center justify-between gap-3 sm:gap-5">
+                            <!-- Home Team -->
+                            <div class="flex-1 flex flex-col items-center text-center gap-2.5">
+                                ${renderTeamLogoHTML(nextMatch.homeTeam, nextMatch.homeLogo, 'w-14 h-14 sm:w-16 sm:h-16', 'w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white/[0.06] border border-white/10 p-2.5 flex items-center justify-center shadow-lg')}
+                                <span class="fluid-hero-team font-extrabold ${isMU(nextMatch.homeTeam) ? 'text-white' : 'text-gray-200'}">
+                                    ${escapeHTML(nextMatch.homeTeam)}
+                                </span>
+                            </div>
+
+                            <!-- VS & Kickoff Info -->
+                            <div class="flex flex-col items-center shrink-0 px-1 sm:px-3">
+                                <span class="text-xs font-black tracking-widest text-muYellow uppercase mb-1">VS</span>
+                                <span class="text-lg sm:text-2xl font-black text-white tabular-nums">${formatVNTime(nextMatch.dateISO)}</span>
+                                <span class="text-[11px] sm:text-xs text-gray-400 mt-0.5 text-center">${formatVNDate(nextMatch.dateISO)}</span>
+                            </div>
+
+                            <!-- Away Team -->
+                            <div class="flex-1 flex flex-col items-center text-center gap-2.5">
+                                ${renderTeamLogoHTML(nextMatch.awayTeam, nextMatch.awayLogo, 'w-14 h-14 sm:w-16 sm:h-16', 'w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white/[0.06] border border-white/10 p-2.5 flex items-center justify-center shadow-lg')}
+                                <span class="fluid-hero-team font-extrabold ${isMU(nextMatch.awayTeam) ? 'text-white' : 'text-gray-200'}">
+                                    ${escapeHTML(nextMatch.awayTeam)}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Countdown & Actions -->
+                        <div class="lg:col-span-5 flex flex-col items-center lg:items-end justify-between gap-4 border-t lg:border-t-0 lg:border-l border-white/10 pt-5 lg:pt-0 lg:pl-7">
+                            <div class="w-full">
+                                <p class="text-[11px] uppercase tracking-widest text-gray-400 font-semibold text-center lg:text-right mb-2">
+                                    <i class="fa-solid fa-location-dot text-muRed mr-1.5"></i>${escapeHTML(nextMatch.venue || 'Old Trafford')}
+                                </p>
+                                <div class="grid grid-cols-4 gap-2 text-center">
+                                    <div class="rounded-2xl bg-black/40 border border-white/10 py-2.5 px-1">
+                                        <div id="cdDays" class="fluid-countdown font-black text-white">00</div>
+                                        <div class="text-[10px] uppercase text-gray-400 font-semibold mt-0.5">Ngày</div>
+                                    </div>
+                                    <div class="rounded-2xl bg-black/40 border border-white/10 py-2.5 px-1">
+                                        <div id="cdHours" class="fluid-countdown font-black text-white">00</div>
+                                        <div class="text-[10px] uppercase text-gray-400 font-semibold mt-0.5">Giờ</div>
+                                    </div>
+                                    <div class="rounded-2xl bg-black/40 border border-white/10 py-2.5 px-1">
+                                        <div id="cdMins" class="fluid-countdown font-black text-white">00</div>
+                                        <div class="text-[10px] uppercase text-gray-400 font-semibold mt-0.5">Phút</div>
+                                    </div>
+                                    <div class="rounded-2xl bg-black/40 border border-muRed/40 py-2.5 px-1">
+                                        <div id="cdSecs" class="fluid-countdown font-black text-muYellow">00</div>
+                                        <div class="text-[10px] uppercase text-gray-400 font-semibold mt-0.5">Giây</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-center lg:justify-end gap-2 w-full">
+                                <button type="button" data-action="remind" data-id="${escapeHTML(nextMatch.id)}"
+                                    class="flex-1 sm:flex-none min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition active:scale-95 ${isReminded ? 'bg-muYellow text-black shadow-lg shadow-muYellow/20' : 'bg-white/10 hover:bg-white/15 text-white border border-white/15'}">
+                                    <i class="fa-${isReminded ? 'solid' : 'regular'} fa-bell"></i>
+                                    <span>${isReminded ? 'Đã bật nhắc' : 'Nhắc lịch'}</span>
+                                </button>
+                                <a href="${escapeHTML(gcalUrl)}" target="_blank" rel="noopener noreferrer"
+                                    class="flex-1 sm:flex-none min-h-[44px] px-4 rounded-xl bg-muRed hover:bg-muRedDark text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-muRed/25 transition active:scale-95">
+                                    <i class="fa-brands fa-google"></i>
+                                    <span>Google Calendar</span>
+                                </a>
+                                <button type="button" data-action="ics" data-id="${escapeHTML(nextMatch.id)}" title="Tải file lịch .ics"
+                                    class="min-h-[44px] px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-gray-200 border border-white/15 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition active:scale-95">
+                                    <i class="fa-solid fa-download"></i>
+                                    <span class="hidden sm:inline">.ICS</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const targetTime = new Date(nextMatch.dateISO).getTime();
+            const updateCountdown = () => {
+                const diff = targetTime - Date.now();
+                const dEl = document.getElementById('cdDays');
+                const hEl = document.getElementById('cdHours');
+                const mEl = document.getElementById('cdMins');
+                const sEl = document.getElementById('cdSecs');
+                if (!dEl) return;
+
+                if (diff <= 0) {
+                    dEl.textContent = '00';
+                    hEl.textContent = '00';
+                    mEl.textContent = '00';
+                    sEl.textContent = '00';
+                    return;
+                }
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+                const mins = Math.floor((diff / (1000 * 60)) % 60);
+                const secs = Math.floor((diff / 1000) % 60);
+
+                dEl.textContent = String(days).padStart(2, '0');
+                hEl.textContent = String(hours).padStart(2, '0');
+                mEl.textContent = String(mins).padStart(2, '0');
+                sEl.textContent = String(secs).padStart(2, '0');
+            };
+
+            updateCountdown();
+            state.countdownTimer = setInterval(updateCountdown, 1000);
+        }
+
+        function renderCompetitionChips() {
+            const container = document.getElementById('compFilterContainer');
+            container.innerHTML = COMPETITIONS.map(c => {
+                const active = state.activeComp === c.id;
+                return `
+                    <button type="button" data-comp="${escapeHTML(c.id)}"
+                        class="comp-chip shrink-0 min-h-[38px] px-3.5 rounded-xl text-xs font-bold border transition active:scale-95 ${
+                            active
+                                ? 'bg-muRed text-white border-muRed shadow-md shadow-muRed/20'
+                                : 'bg-muCard text-gray-400 border-muBorder hover:text-white hover:border-gray-600'
+                        }">
+                        ${escapeHTML(c.label)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderMatches() {
+            const upcomingAll = state.matches.filter(m => m.status === 'upcoming');
+            const finishedAll = state.matches.filter(m => m.status === 'finished');
+
+            document.getElementById('countUpcoming').textContent = upcomingAll.length;
+            document.getElementById('countFinished').textContent = finishedAll.length;
+
+            const filtered = state.matches.filter(m => {
+                if (m.status !== state.activeTab) return false;
+                if (state.activeComp !== 'all' && m.competition !== state.activeComp) return false;
+                if (state.activeVenue === 'home' && !isMU(m.homeTeam)) return false;
+                if (state.activeVenue === 'away' && !isMU(m.awayTeam)) return false;
+                if (state.searchQuery) {
+                    const q = state.searchQuery.toLowerCase();
+                    const hay = `${m.homeTeam} ${m.awayTeam} ${m.venue || ''} ${m.competition}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                const ta = new Date(a.dateISO).getTime();
+                const tb = new Date(b.dateISO).getTime();
+                return state.activeTab === 'upcoming' ? ta - tb : tb - ta;
+            });
+
+            const container = document.getElementById('matchListContainer');
+            const isListDesktop = state.viewMode === 'list';
+            container.className = isListDesktop
+                ? 'grid grid-cols-1 gap-3'
+                : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4';
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full rounded-3xl bg-muCard border border-muBorder p-10 text-center space-y-2">
+                        <i class="fa-regular fa-futbol text-3xl text-gray-600"></i>
+                        <p class="text-sm font-semibold text-gray-300">Không tìm thấy trận đấu nào phù hợp</p>
+                        <p class="text-xs text-gray-500">Thử đổi bộ lọc giải đấu, sân thi đấu hoặc từ khóa tìm kiếm.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(match => {
+                const isHome = isMU(match.homeTeam);
+                const isReminded = state.reminders.includes(match.id);
+                const resBadge = getMUResultBadge(match);
+                const isFinished = match.status === 'finished';
+
+                if (isListDesktop) {
+                    return `
+                        <article class="rounded-2xl bg-muCard hover:bg-muCardHover border border-muBorder p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition">
+                            <!-- Date & Comp -->
+                            <div class="flex items-center justify-between lg:justify-start gap-3 lg:w-64 shrink-0">
+                                <div>
+                                    <div class="text-sm font-extrabold text-white tabular-nums">${formatVNTime(match.dateISO)}</div>
+                                    <div class="text-xs text-gray-400">${formatVNDate(match.dateISO)}</div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${getCompetitionBadgeStyle(match.competition)} truncate max-w-[140px]">
+                                    ${escapeHTML(match.competition)}
+                                </span>
+                            </div>
+
+                            <!-- Teams & Score -->
+                            <div class="flex-1 flex items-center justify-between sm:justify-center gap-3">
+                                <div class="flex-1 flex items-center justify-end gap-2.5 text-right min-w-0">
+                                    <span class="text-sm font-bold truncate ${isMU(match.homeTeam) ? 'text-white' : 'text-gray-300'}">${escapeHTML(match.homeTeam)}</span>
+                                    ${renderTeamLogoHTML(match.homeTeam, match.homeLogo, 'w-7 h-7', 'w-9 h-9 rounded-xl bg-white/[0.06] border border-white/10 p-1 flex items-center justify-center shrink-0')}
+                                </div>
+
+                                <div class="px-3 py-1.5 rounded-xl bg-muBg border border-muBorder text-center min-w-[68px] shrink-0">
+                                    ${isFinished
+                                        ? `<span class="text-sm font-black text-white tabular-nums">${match.homeScore} - ${match.awayScore}</span>`
+                                        : `<span class="text-xs font-extrabold text-muYellow">VS</span>`
+                                    }
+                                </div>
+
+                                <div class="flex-1 flex items-center justify-start gap-2.5 text-left min-w-0">
+                                    ${renderTeamLogoHTML(match.awayTeam, match.awayLogo, 'w-7 h-7', 'w-9 h-9 rounded-xl bg-white/[0.06] border border-white/10 p-1 flex items-center justify-center shrink-0')}
+                                    <span class="text-sm font-bold truncate ${isMU(match.awayTeam) ? 'text-white' : 'text-gray-300'}">${escapeHTML(match.awayTeam)}</span>
+                                </div>
+                            </div>
+
+                            <!-- Venue & Actions -->
+                            <div class="flex items-center justify-between lg:justify-end gap-2.5 lg:w-64 shrink-0 border-t lg:border-t-0 border-muBorder pt-3 lg:pt-0">
+                                <div class="flex items-center gap-2 text-xs text-gray-400 truncate">
+                                    ${resBadge ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-black border ${resBadge.cls}">${resBadge.label}</span>` : ''}
+                                    <span class="truncate"><i class="fa-solid fa-location-dot text-muRed mr-1"></i>${escapeHTML(match.venue || 'Old Trafford')}</span>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    ${!isFinished ? `
+                                        <button type="button" data-action="remind" data-id="${escapeHTML(match.id)}" title="Nhắc lịch"
+                                            class="w-9 h-9 rounded-xl flex items-center justify-center transition ${isReminded ? 'bg-muYellow text-black' : 'bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white'}">
+                                            <i class="fa-${isReminded ? 'solid' : 'regular'} fa-bell text-xs"></i>
+                                        </button>
+                                        <button type="button" data-action="ics" data-id="${escapeHTML(match.id)}" title="Tải file lịch .ics"
+                                            class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white flex items-center justify-center transition">
+                                            <i class="fa-regular fa-calendar-plus text-xs"></i>
+                                        </button>
+                                    ` : ''}
+                                    <button type="button" data-action="edit" data-id="${escapeHTML(match.id)}" title="Chỉnh sửa trận đấu"
+                                        class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white flex items-center justify-center transition">
+                                        <i class="fa-solid fa-pen text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }
+
+                // Grid Card
+                return `
+                    <article class="rounded-2xl bg-muCard hover:bg-muCardHover border border-muBorder p-4 sm:p-5 flex flex-col justify-between gap-4 transition group">
+                        <!-- Card Header -->
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border truncate ${getCompetitionBadgeStyle(match.competition)}">
+                                ${escapeHTML(match.competition)}${match.round ? ` • ${escapeHTML(match.round)}` : ''}
+                            </span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${resBadge
+                                    ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-black border ${resBadge.cls}">${resBadge.label}</span>`
+                                    : `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${isHome ? 'bg-muRed/15 text-red-300' : 'bg-white/10 text-gray-400'}">${isHome ? 'Sân nhà' : 'Sân khách'}</span>`
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Teams -->
+                        <div class="space-y-2.5">
+                            <!-- Home -->
+                            <div class="flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    ${renderTeamLogoHTML(match.homeTeam, match.homeLogo, 'w-7 h-7', 'w-9 h-9 rounded-xl bg-white/[0.06] border border-white/10 p-1 flex items-center justify-center shrink-0')}
+                                    <span class="text-sm sm:text-[15px] font-bold truncate ${isMU(match.homeTeam) ? 'text-white' : 'text-gray-300'}">
+                                        ${escapeHTML(match.homeTeam)}
+                                    </span>
+                                </div>
+                                ${isFinished ? `<span class="text-lg font-black tabular-nums ${isMU(match.homeTeam) ? 'text-muYellow' : 'text-white'}">${match.homeScore}</span>` : ''}
+                            </div>
+
+                            <!-- Away -->
+                            <div class="flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    ${renderTeamLogoHTML(match.awayTeam, match.awayLogo, 'w-7 h-7', 'w-9 h-9 rounded-xl bg-white/[0.06] border border-white/10 p-1 flex items-center justify-center shrink-0')}
+                                    <span class="text-sm sm:text-[15px] font-bold truncate ${isMU(match.awayTeam) ? 'text-white' : 'text-gray-300'}">
+                                        ${escapeHTML(match.awayTeam)}
+                                    </span>
+                                </div>
+                                ${isFinished ? `<span class="text-lg font-black tabular-nums ${isMU(match.awayTeam) ? 'text-muYellow' : 'text-white'}">${match.awayScore}</span>` : ''}
+                            </div>
+                        </div>
+
+                        <!-- Card Footer -->
+                        <div class="pt-3 border-t border-muBorder flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                                    <i class="fa-regular fa-clock text-muYellow text-[11px]"></i>
+                                    <span class="tabular-nums">${formatVNTime(match.dateISO)}</span>
+                                    <span class="text-gray-500">•</span>
+                                    <span class="text-gray-300 font-medium truncate">${formatVNDate(match.dateISO)}</span>
+                                </div>
+                                <div class="text-[11px] text-gray-500 truncate mt-0.5">
+                                    <i class="fa-solid fa-location-dot text-muRed/80 mr-1"></i>${escapeHTML(match.venue || 'Old Trafford')}
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${!isFinished ? `
+                                    <button type="button" data-action="remind" data-id="${escapeHTML(match.id)}" title="${isReminded ? 'Tắt nhắc lịch' : 'Bật nhắc lịch'}"
+                                        class="w-10 h-10 rounded-xl flex items-center justify-center transition active:scale-95 ${isReminded ? 'bg-muYellow text-black' : 'bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white'}">
+                                        <i class="fa-${isReminded ? 'solid' : 'regular'} fa-bell text-xs"></i>
+                                    </button>
+                                    <button type="button" data-action="ics" data-id="${escapeHTML(match.id)}" title="Thêm vào lịch (.ics)"
+                                        class="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white flex items-center justify-center transition active:scale-95">
+                                        <i class="fa-regular fa-calendar-plus text-xs"></i>
+                                    </button>
+                                ` : ''}
+                                <button type="button" data-action="edit" data-id="${escapeHTML(match.id)}" title="Chỉnh sửa trận đấu"
+                                    class="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white flex items-center justify-center transition active:scale-95">
+                                    <i class="fa-solid fa-pen text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function renderAll() {
+            renderHero();
+            renderCompetitionChips();
+            renderMatches();
+        }
+
+        // ================= MODAL & FORM LOGIC =================
+        function updateModalLogoPreviews() {
+            const homeName = document.getElementById('inputHomeTeam').value.trim() || 'MU';
+            const awayName = document.getElementById('inputAwayTeam').value.trim() || 'FC';
+            const homeUrl = document.getElementById('inputHomeLogo').value.trim();
+            const awayUrl = document.getElementById('inputAwayLogo').value.trim();
+
+            document.getElementById('previewHomeLogo').innerHTML = renderTeamLogoHTML(homeName, homeUrl, 'w-8 h-8', 'w-full h-full flex items-center justify-center');
+            document.getElementById('previewAwayLogo').innerHTML = renderTeamLogoHTML(awayName, awayUrl, 'w-8 h-8', 'w-full h-full flex items-center justify-center');
+        }
+
+        function toggleScoreFields() {
+            const isFinished = document.getElementById('inputStatus').value === 'finished';
+            document.getElementById('scoreHomeWrap').classList.toggle('hidden', !isFinished);
+            document.getElementById('scoreAwayWrap').classList.toggle('hidden', !isFinished);
+        }
+
+        function openMatchModal(match = null) {
+            const modal = document.getElementById('matchModal');
+            const titleEl = document.getElementById('modalTitle');
+            const btnDelete = document.getElementById('btnDeleteMatch');
+
+            if (match) {
+                titleEl.innerHTML = `<i class="fa-solid fa-pen text-muYellow"></i><span>Chỉnh sửa trận đấu</span>`;
+                document.getElementById('editMatchId').value = match.id;
+                document.getElementById('inputHomeTeam').value = match.homeTeam;
+                document.getElementById('inputAwayTeam').value = match.awayTeam;
+                document.getElementById('inputHomeLogo').value = match.homeLogo || '';
+                document.getElementById('inputAwayLogo').value = match.awayLogo || '';
+                document.getElementById('inputComp').value = match.competition || 'Premier League';
+                document.getElementById('inputDateTime').value = toVNDateTimeLocalValue(match.dateISO);
+                document.getElementById('inputVenue').value = match.venue || '';
+                document.getElementById('inputStatus').value = match.status || 'upcoming';
+                document.getElementById('inputHomeScore').value = match.homeScore ?? 0;
+                document.getElementById('inputAwayScore').value = match.awayScore ?? 0;
+                btnDelete.classList.remove('hidden');
+            } else {
+                titleEl.innerHTML = `<i class="fa-solid fa-plus text-muYellow"></i><span>Thêm trận đấu mới</span>`;
+                document.getElementById('editMatchId').value = '';
+                document.getElementById('inputHomeTeam').value = 'Manchester United';
+                document.getElementById('inputAwayTeam').value = '';
+                document.getElementById('inputHomeLogo').value = '';
+                document.getElementById('inputAwayLogo').value = '';
+                document.getElementById('inputComp').value = 'Premier League';
+                document.getElementById('inputDateTime').value = toVNDateTimeLocalValue(new Date(Date.now() + 24 * 3600 * 1000).toISOString());
+                document.getElementById('inputVenue').value = 'Old Trafford';
+                document.getElementById('inputStatus').value = 'upcoming';
+                document.getElementById('inputHomeScore').value = 0;
+                document.getElementById('inputAwayScore').value = 0;
+                btnDelete.classList.add('hidden');
+            }
+
+            toggleScoreFields();
+            updateModalLogoPreviews();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeMatchModal() {
+            const modal = document.getElementById('matchModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ================= TOAST NOTIFICATION =================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+                error: 'bg-red-950/95 border-red-500/40 text-red-200',
+                info: 'bg-muCard/95 border-muBorder text-gray-200'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-exclamation text-red-400',
+                info: 'fa-circle-info text-muYellow'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-2xl text-xs sm:text-sm font-medium backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ================= EVENT LISTENERS =================
+        function bindEvents() {
+            // Refresh & Add
+            document.getElementById('btnRefresh').addEventListener('click', () => fetchMatches(true));
+            document.getElementById('btnAddMatch').addEventListener('click', () => openMatchModal(null));
+
+            // Tabs
+            const tabUpcoming = document.getElementById('tabUpcoming');
+            const tabFinished = document.getElementById('tabFinished');
+            const setActiveTab = (tab) => {
+                state.activeTab = tab;
+                const upActive = tab === 'upcoming';
+                tabUpcoming.className = `flex-1 md:flex-none min-h-[42px] px-4 sm:px-5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 ${upActive ? 'bg-muRed text-white shadow' : 'text-gray-400 hover:text-white'}`;
+                tabFinished.className = `flex-1 md:flex-none min-h-[42px] px-4 sm:px-5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 ${!upActive ? 'bg-muRed text-white shadow' : 'text-gray-400 hover:text-white'}`;
+                renderMatches();
+            };
+            tabUpcoming.addEventListener('click', () => setActiveTab('upcoming'));
+            tabFinished.addEventListener('click', () => setActiveTab('finished'));
+
+            // Search
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                state.searchQuery = e.target.value.trim();
+                renderMatches();
+            });
+
+            // Grid / List Toggle
+            const btnGrid = document.getElementById('btnViewGrid');
+            const btnList = document.getElementById('btnViewList');
+            btnGrid.addEventListener('click', () => {
+                state.viewMode = 'grid';
+                btnGrid.className = 'w-10 h-10 rounded-lg flex items-center justify-center bg-muRed text-white transition';
+                btnList.className = 'w-10 h-10 rounded-lg flex items-center justify-center text-gray-400 hover:text-white transition';
+                renderMatches();
+            });
+            btnList.addEventListener('click', () => {
+                state.viewMode = 'list';
+                btnList.className = 'w-10 h-10 rounded-lg flex items-center justify-center bg-muRed text-white transition';
+                btnGrid.className = 'w-10 h-10 rounded-lg flex items-center justify-center text-gray-400 hover:text-white transition';
+                renderMatches();
+            });
+
+            // Competition Chips Delegation
+            document.getElementById('compFilterContainer').addEventListener('click', (e) => {
+                const btn = e.target.closest('.comp-chip');
+                if (!btn) return;
+                state.activeComp = btn.dataset.comp;
+                renderCompetitionChips();
+                renderMatches();
+            });
+
+            // Venue Filter
+            document.querySelectorAll('.venue-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.activeVenue = btn.dataset.venue;
+                    document.querySelectorAll('.venue-btn').forEach(b => {
+                        const active = b.dataset.venue === state.activeVenue;
+                        b.className = `venue-btn min-h-[36px] px-3 rounded-lg text-xs font-semibold transition ${active ? 'bg-white/10 text-white' : 'text-gray-400 hover:text-white'}`;
+                    });
+                    renderMatches();
+                });
+            });
+
+            // Card & Hero Action Delegation (Remind, ICS, Edit)
+            document.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-action]');
+                if (!btn) return;
+                const action = btn.dataset.action;
+                const id = btn.dataset.id;
+                const match = state.matches.find(m => m.id === id);
+                if (!match) return;
+
+                if (action === 'remind') {
+                    const idx = state.reminders.indexOf(id);
+                    if (idx >= 0) {
+                        state.reminders.splice(idx, 1);
+                        showToast('Đã tắt nhắc lịch trận đấu.', 'info');
+                    } else {
+                        state.reminders.push(id);
+                        showToast(`Đã bật nhắc lịch: ${match.homeTeam} vs ${match.awayTeam}`, 'success');
+                    }
+                    saveReminders();
+                    renderAll();
+                } else if (action === 'ics') {
+                    downloadICS(match);
+                } else if (action === 'edit') {
+                    openMatchModal(match);
+                }
+            });
+
+            // Modal Controls
+            document.getElementById('btnCloseModal').addEventListener('click', closeMatchModal);
+            document.getElementById('btnCancelModal').addEventListener('click', closeMatchModal);
+            document.getElementById('matchModal').addEventListener('click', (e) => {
+                if (e.target.id === 'matchModal') closeMatchModal();
+            });
+
+            ['inputHomeTeam', 'inputAwayTeam', 'inputHomeLogo', 'inputAwayLogo'].forEach(id => {
+                document.getElementById(id).addEventListener('input', updateModalLogoPreviews);
+            });
+            document.getElementById('inputStatus').addEventListener('change', toggleScoreFields);
+
+            // Save Match Form
+            document.getElementById('matchForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const editId = document.getElementById('editMatchId').value;
+                const status = document.getElementById('inputStatus').value;
+
+                const matchObj = {
+                    id: editId || `custom-${Date.now()}`,
+                    homeTeam: document.getElementById('inputHomeTeam').value.trim(),
+                    awayTeam: document.getElementById('inputAwayTeam').value.trim(),
+                    homeLogo: document.getElementById('inputHomeLogo').value.trim(),
+                    awayLogo: document.getElementById('inputAwayLogo').value.trim(),
+                    competition: document.getElementById('inputComp').value,
+                    dateISO: fromVNDateTimeLocalToISO(document.getElementById('inputDateTime').value),
+                    venue: document.getElementById('inputVenue').value.trim() || 'Old Trafford',
+                    status,
+                    homeScore: status === 'finished' ? Number(document.getElementById('inputHomeScore').value || 0) : null,
+                    awayScore: status === 'finished' ? Number(document.getElementById('inputAwayScore').value || 0) : null
+                };
+
+                const idx = state.customMatches.findIndex(m => m.id === matchObj.id);
+                if (idx >= 0) {
+                    state.customMatches[idx] = matchObj;
+                } else {
+                    state.customMatches.push(matchObj);
+                }
+                saveCustomMatches();
+
+                // Cập nhật vào danh sách đang hiển thị
+                const mIdx = state.matches.findIndex(m => m.id === matchObj.id);
+                if (mIdx >= 0) {
+                    state.matches[mIdx] = matchObj;
+                } else {
+                    state.matches.push(matchObj);
+                }
+
+                closeMatchModal();
+                renderAll();
+                showToast(editId ? 'Đã cập nhật thông tin trận đấu!' : 'Đã thêm trận đấu mới!', 'success');
+            });
+
+            // Delete Match
+            document.getElementById('btnDeleteMatch').addEventListener('click', () => {
+                const editId = document.getElementById('editMatchId').value;
+                if (!editId) return;
+
+                const idx = state.customMatches.findIndex(m => m.id === editId);
+                if (idx >= 0) {
+                    if (editId.startsWith('custom-')) {
+                        state.customMatches.splice(idx, 1);
+                    } else {
+                        state.customMatches[idx] = { id: editId, _deleted: true };
+                    }
+                } else {
+                    state.customMatches.push({ id: editId, _deleted: true });
+                }
+                saveCustomMatches();
+                state.matches = state.matches.filter(m => m.id !== editId);
+                closeMatchModal();
+                renderAll();
+                showToast('Đã xóa trận đấu khỏi danh sách.', 'info');
+            });
+        }
+
+        // ================= INITIALIZATION =================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLocalData();
+            bindEvents();
+            fetchMatches(false);
+        });
+    </script>
+</body>
+</html>
