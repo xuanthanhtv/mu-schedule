@@ -4,9 +4,44 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#DA291C">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="MU Matchday">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="MU Matchday">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" type="image/png" sizes="500x500" href="https://a.espncdn.com/i/teamlogos/soccer/500/360.png">
+    <link rel="apple-touch-icon" href="https://a.espncdn.com/i/teamlogos/soccer/500/360.png">
+    <link id="appManifest" rel="manifest" href="">
     <title>MU Matchday - Lịch Thi Đấu Manchester United</title>
+
+    <!-- Cấu hình Manifest động tự khớp đúng đường dẫn GitHub Pages -->
+    <script>
+        (function setupWebAppManifest() {
+            try {
+                const manifest = {
+                    name: 'MU Matchday - Lịch Thi Đấu Manchester United',
+                    short_name: 'MU Matchday',
+                    start_url: window.location.href.split('#')[0],
+                    display: 'standalone',
+                    background_color: '#0E0E10',
+                    theme_color: '#DA291C',
+                    icons: [
+                        {
+                            src: 'https://a.espncdn.com/i/teamlogos/soccer/500/360.png',
+                            sizes: '500x500',
+                            type: 'image/png',
+                            purpose: 'any'
+                        }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestEl = document.getElementById('appManifest');
+                if (manifestEl) manifestEl.href = URL.createObjectURL(blob);
+            } catch (e) {
+                // Bỏ qua nếu trình duyệt không hỗ trợ Blob manifest
+            }
+        })();
+    </script>
 
     <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -205,6 +240,70 @@
 
     <!-- ================= APPLICATION LOGIC ================= -->
     <script>
+        // ================= MOBILE SHORTCUT ICON & MANIFEST =================
+        function setupMobileAppShortcutMeta() {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 192;
+                canvas.height = 192;
+                const ctx = canvas.getContext('2d');
+                if (ctx) {
+                    // Red rounded background
+                    const grad = ctx.createLinearGradient(0, 0, 192, 192);
+                    grad.addColorStop(0, '#DA291C');
+                    grad.addColorStop(1, '#991810');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.roundRect(0, 0, 192, 192, 42);
+                    ctx.fill();
+
+                    // Inner dark shield
+                    ctx.fillStyle = '#141418';
+                    ctx.strokeStyle = '#FBE122';
+                    ctx.lineWidth = 7;
+                    ctx.beginPath();
+                    ctx.moveTo(96, 26);
+                    ctx.lineTo(154, 48);
+                    ctx.lineTo(154, 92);
+                    ctx.quadraticCurveTo(154, 140, 96, 166);
+                    ctx.quadraticCurveTo(38, 140, 38, 92);
+                    ctx.lineTo(38, 48);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Bold MU text
+                    ctx.fillStyle = '#FBE122';
+                    ctx.font = '900 54px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('MU', 96, 98);
+
+                    const pngIconUrl = canvas.toDataURL('image/png');
+                    const appleIcon = document.getElementById('dynamicAppleIcon');
+                    if (appleIcon) appleIcon.href = pngIconUrl;
+
+                    const manifest = {
+                        name: 'MU Matchday - Lịch Thi Đấu MU',
+                        short_name: 'MU Matchday',
+                        start_url: window.location.href,
+                        display: 'standalone',
+                        background_color: '#0E0E10',
+                        theme_color: '#DA291C',
+                        icons: [
+                            { src: pngIconUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }
+                        ]
+                    };
+                    const manifestEl = document.getElementById('dynamicManifest');
+                    if (manifestEl) {
+                        manifestEl.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+                    }
+                }
+            } catch (e) {
+                // Ignore if canvas/manifest is restricted
+            }
+        }
+
         // ================= CONSTANTS & CONFIG =================
         const MU_TEAM_ID = '133612'; // TheSportsDB ID cho Manchester United
         const MU_ESPN_ID = '360';    // ESPN ID cho Manchester United
@@ -542,7 +641,6 @@
             `;
         }
 
-        // Bắt lỗi tải ảnh logo tập trung ở pha capture (không dùng inline onerror)
         document.addEventListener('error', (event) => {
             const target = event.target;
             if (target && target.tagName === 'IMG' && target.dataset.logoImg === '1') {
@@ -1306,10 +1404,8 @@
 
         // ================= EVENT LISTENERS =================
         function bindEvents() {
-            // Refresh button
             document.getElementById('btnRefresh').addEventListener('click', () => fetchMatches(true));
 
-            // Tabs
             const tabUpcoming = document.getElementById('tabUpcoming');
             const tabFinished = document.getElementById('tabFinished');
 
@@ -1331,13 +1427,11 @@
                 renderMatches();
             });
 
-            // Search input
             document.getElementById('searchInput').addEventListener('input', (e) => {
                 state.searchQuery = e.target.value;
                 renderMatches();
             });
 
-            // Competition chips
             document.getElementById('compFilterContainer').addEventListener('click', (e) => {
                 const btn = e.target.closest('.comp-chip');
                 if (!btn) return;
@@ -1346,7 +1440,6 @@
                 renderMatches();
             });
 
-            // Venue filter
             document.querySelectorAll('.venue-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     state.activeVenue = btn.dataset.venue;
@@ -1358,7 +1451,6 @@
                 });
             });
 
-            // Desktop Grid / List view toggle
             const btnGrid = document.getElementById('btnViewGrid');
             const btnList = document.getElementById('btnViewList');
             const updateViewBtns = () => {
@@ -1379,7 +1471,6 @@
 
             window.addEventListener('resize', () => renderMatches());
 
-            // Card & Hero Action Delegation (Remind, ICS, Refresh)
             document.addEventListener('click', (e) => {
                 const btn = e.target.closest('[data-action]');
                 if (!btn) return;
@@ -1413,6 +1504,7 @@
 
         // ================= INITIALIZATION =================
         function init() {
+            setupMobileAppShortcutMeta();
             loadLocalData();
             bindEvents();
             state.matches = [...FALLBACK_MATCHES];
