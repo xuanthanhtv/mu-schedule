@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="vi" class="dark">
 <head>
@@ -301,18 +302,6 @@
         const FALLBACK_MATCHES = [
             // --- Lịch sắp tới ---
             {
-                id: 'fb-2627-1',
-                homeTeam: 'Manchester United',
-                awayTeam: 'Sunderland',
-                competition: 'Premier League',
-                round: 'Vòng 18',
-                dateISO: '2026-12-30T19:30:00Z',
-                venue: 'Old Trafford',
-                status: 'upcoming',
-                homeScore: null,
-                awayScore: null
-            },
-            {
                 id: 'fb-2627-2',
                 homeTeam: 'Brighton & Hove Albion',
                 awayTeam: 'Manchester United',
@@ -397,6 +386,28 @@
                 awayScore: null
             },
             // --- Kết quả gần đây (đối chiếu diễn biến thực tế) ---
+            {
+                id: 'fb-res-sunderland',
+                homeTeam: 'Manchester United',
+                awayTeam: 'Sunderland',
+                competition: 'Premier League',
+                round: 'Vòng 18',
+                dateISO: '2026-12-30T19:30:00Z',
+                venue: 'Old Trafford',
+                status: 'finished',
+                homeScore: 2,
+                awayScore: 0,
+                events: [
+                    { team: 'home', type: 'goal', player: 'M. Rashford', minute: "2'" },
+                    { team: 'home', type: 'yellow', player: 'B. Mbeumo', minute: "26'" },
+                    { team: 'away', type: 'yellow', player: 'J. Ta Bi', minute: "32'" },
+                    { team: 'home', type: 'yellow', player: 'L. Shaw', minute: "34'" },
+                    { team: 'home', type: 'yellow', player: 'A. Santos', minute: "58'" },
+                    { team: 'home', type: 'goal', player: 'B. Fernandes', minute: "67'" },
+                    { team: 'home', type: 'yellow', player: 'A. Diallo', minute: "67'" },
+                    { team: 'home', type: 'yellow', player: 'P. Dorgu', minute: "83'" }
+                ]
+            },
             {
                 id: 'fb-res-0',
                 homeTeam: 'Manchester United',
@@ -996,7 +1007,7 @@
 
                     for (const slug of slugsToTry) {
                         const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${encodeURIComponent(slug)}/summary?event=${encodeURIComponent(match.espnId)}&_t=${bust}`;
-                        const res = await fetch(url, { signal, cache: 'no-store' });
+                        const res = await fetch(url, { signal });
                         if (!res.ok) continue;
                         const data = await res.json();
 
@@ -1027,10 +1038,11 @@
         async function fetchFromESPN(signal) {
             const bust = Date.now();
             const now = new Date();
-            const pastDate = new Date(now.getTime() - 4 * 24 * 60 * 60 * 1000);
+            const pastDate = new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000);
             const futureDate = new Date(now.getTime() + 1 * 24 * 60 * 60 * 1000);
             const dateRange = `${formatYYYYMMDD(pastDate)}-${formatYYYYMMDD(futureDate)}`;
 
+            // Chỉ dùng tham số ?_t=... để tránh cache mà KHÔNG gây lỗi CORS preflight
             const endpoints = [
                 {
                     url: `https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/${MU_ESPN_ID}/schedule?_t=${bust}`,
@@ -1043,15 +1055,40 @@
                     priority: 1
                 },
                 {
-                    url: `https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=${dateRange}&_t=${bust}`,
+                    url: `https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams/${MU_ESPN_ID}/schedule?_t=${bust}`,
+                    isScoreboard: false,
+                    defaultLeague: 'Premier League',
+                    priority: 2
+                },
+                {
+                    url: `https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard?dates=${dateRange}&_t=${bust}`,
                     isScoreboard: true,
-                    priority: 3
+                    defaultLeague: 'Premier League',
+                    priority: 4
+                },
+                {
+                    url: `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=${dateRange}&_t=${bust}`,
+                    isScoreboard: true,
+                    defaultLeague: 'UEFA Champions League',
+                    priority: 4
+                },
+                {
+                    url: `https://site.api.espn.com/apis/site/v2/sports/soccer/eng.fa/scoreboard?dates=${dateRange}&_t=${bust}`,
+                    isScoreboard: true,
+                    defaultLeague: 'FA Cup',
+                    priority: 4
+                },
+                {
+                    url: `https://site.api.espn.com/apis/site/v2/sports/soccer/eng.league_cup/scoreboard?dates=${dateRange}&_t=${bust}`,
+                    isScoreboard: true,
+                    defaultLeague: 'Carabao Cup',
+                    priority: 4
                 }
             ];
 
             const results = await Promise.allSettled(
                 endpoints.map(async (ep) => {
-                    const res = await fetch(ep.url, { signal, cache: 'no-store' });
+                    const res = await fetch(ep.url, { signal });
                     if (!res.ok) return [];
                     const data = await res.json();
                     if (!Array.isArray(data.events)) return [];
@@ -1069,7 +1106,7 @@
                         : data.events;
 
                     return events
-                        .map(ev => parseESPNEvent(ev, (ev.league && ev.league.name) || '', ep.priority))
+                        .map(ev => parseESPNEvent(ev, (ev.league && ev.league.name) || ep.defaultLeague || '', ep.priority))
                         .filter(Boolean);
                 })
             );
@@ -1081,16 +1118,14 @@
                 }
             });
 
-            const collected = Array.from(uniqueMap.values());
-            await enrichMatchesWithESPNSummary(collected, signal);
-            return collected;
+            return Array.from(uniqueMap.values());
         }
 
         async function fetchFromTheSportsDB(signal) {
             const bust = Date.now();
             const [nextRes, lastRes] = await Promise.allSettled([
-                fetch(`https://www.thesportsdb.com/api/v1/json/3/eventsnext.php?id=${MU_TEAM_ID}&_t=${bust}`, { signal, cache: 'no-store' }),
-                fetch(`https://www.thesportsdb.com/api/v1/json/3/eventslast.php?id=${MU_TEAM_ID}&_t=${bust}`, { signal, cache: 'no-store' })
+                fetch(`https://www.thesportsdb.com/api/v1/json/3/eventsnext.php?id=${MU_TEAM_ID}&_t=${bust}`, { signal }),
+                fetch(`https://www.thesportsdb.com/api/v1/json/3/eventslast.php?id=${MU_TEAM_ID}&_t=${bust}`, { signal })
             ]);
 
             const parseTSDB = (ev, forcedStatus) => {
@@ -1359,10 +1394,15 @@
 
         function getFilteredMatches() {
             const q = state.searchQuery.trim().toLowerCase();
+            const now = Date.now();
             return state.matches
                 .filter(m => {
                     if (state.activeTab === 'upcoming') {
-                        if (m.status !== 'upcoming' && m.status !== 'live') return false;
+                        if (m.status === 'live') return true;
+                        if (m.status !== 'upcoming') return false;
+                        // Ẩn các trận đã quá giờ bóng lăn hơn 3 tiếng nếu chưa kịp có tỷ số
+                        const kickoff = new Date(m.dateISO).getTime();
+                        if (!isNaN(kickoff) && kickoff < now - 3 * 60 * 60 * 1000) return false;
                     } else {
                         if (m.status !== 'finished') return false;
                     }
@@ -1451,7 +1491,13 @@
             const container = document.getElementById('matchListContainer');
             if (!container) return;
 
-            const upcomingCount = state.matches.filter(m => m.status === 'upcoming' || m.status === 'live').length;
+            const now = Date.now();
+            const upcomingCount = state.matches.filter(m => {
+                if (m.status === 'live') return true;
+                if (m.status !== 'upcoming') return false;
+                const kickoff = new Date(m.dateISO).getTime();
+                return isNaN(kickoff) || kickoff >= now - 3 * 60 * 60 * 1000;
+            }).length;
             const finishedCount = state.matches.filter(m => m.status === 'finished').length;
             const elUp = document.getElementById('countUpcoming');
             const elFin = document.getElementById('countFinished');
@@ -1614,27 +1660,36 @@
         }
 
         // ================= MAIN SYNC FLOW =================
+        async function fetchWithTimeout(fetchFn, timeoutMs = 12000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetchFn(controller.signal);
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
         async function loadData(isManual = false) {
             if (state.isLoading) return;
             setLoadingUI(true);
-
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 9000);
 
             try {
                 let liveData = [];
                 let source = 'fallback';
 
+                // 1. Ưu tiên ESPN với AbortController riêng (không bị hủy chéo)
                 try {
-                    liveData = await fetchFromESPN(controller.signal);
+                    liveData = await fetchWithTimeout(fetchFromESPN, 12000);
                     if (liveData.length > 0) source = 'espn';
                 } catch {
-                    // Thử nguồn dự phòng TheSportsDB
+                    // Chuyển sang TheSportsDB nếu ESPN lỗi
                 }
 
+                // 2. Dự phòng TheSportsDB với AbortController riêng
                 if (liveData.length === 0) {
                     try {
-                        liveData = await fetchFromTheSportsDB(controller.signal);
+                        liveData = await fetchWithTimeout(fetchFromTheSportsDB, 9000);
                         if (liveData.length > 0) source = 'sportsdb';
                     } catch {
                         // Dùng dữ liệu dự phòng cục bộ
@@ -1654,6 +1709,13 @@
                     state.matches = merged;
                     state.dataSource = source;
                     if (isManual) showToast('Đã cập nhật lịch thi đấu & kết quả mới nhất!', 'success');
+
+                    // 3. Tải nền danh sách cầu thủ ghi bàn & thẻ phạt (độc lập, không làm hỏng luồng chính)
+                    if (source === 'espn') {
+                        fetchWithTimeout((sig) => enrichMatchesWithESPNSummary(state.matches, sig), 10000)
+                            .then(() => renderMatches())
+                            .catch(() => {});
+                    }
                 } else {
                     state.matches = [...FALLBACK_MATCHES];
                     state.dataSource = 'fallback';
@@ -1664,7 +1726,6 @@
                 state.dataSource = 'fallback';
                 if (isManual) showToast('Đang hiển thị dữ liệu dự phòng.', 'warning');
             } finally {
-                clearTimeout(timeoutId);
                 setLoadingUI(false);
                 updateSourceBadge();
                 renderHero();
@@ -1767,3 +1828,4 @@
     </script>
 </body>
 </html>
+```
